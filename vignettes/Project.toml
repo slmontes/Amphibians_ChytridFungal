@@ -1,7 +1,9 @@
 [deps]
 AlgebraicPetri = "4f99eebe-17bf-4e98-b6a1-2c4f205a959b"
 Briggs2010 = "89ea3ebe-734d-452c-92de-7fc537feb362"
+CategoricalInterventions = "41d3b195-a1da-4a54-ad81-3d9bd0dfc9b1"
 Catlab = "134e5e36-593f-5add-ad60-77f754baafbe"
+ContACT = "26035af4-eac7-442e-a6d9-7ff0777c6303"
 JumpProcesses = "ccbc3e58-028d-4f4c-8cd5-9ae44345cda5"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 OrdinaryDiffEqTsit5 = "b1df2697-797e-41e3-8120-5422d3b24e4a"
@@ -12,4 +14,6 @@ Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 [sources]
 Briggs2010 = {path = ".."}
 Catlab = {path = "../patches/Catlab.jl"}
+ContACT = {rev = "69596efa3d490fcf28ded2196bdd9e98584ac07a", url = "https://github.com/epirecipes/ContACT.jl"}
 JumpProcesses = {path = "../patches/JumpProcesses.jl"}
+CategoricalInterventions = {url = "https://github.com/epirecipes/CategoricalInterventions.jl", rev = "f711be6d275c94376151aad2dd7e031bfa2c8eb7"}

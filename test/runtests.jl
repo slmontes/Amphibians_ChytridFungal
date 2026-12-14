@@ -14,6 +14,8 @@
 #      (test/systems.jl)
 #   7. parameters on the interface (a net evaluated at another setting is the net built
 #      there) and the composition tree as a nested wiring diagram (test/composition.jl)
+#   8. thresholds: the next-generation matrix of the composite, against the closed form,
+#      exactly lumped by stage, and the control threshold of a reservoir (test/thresholds.jl)
 
 using Test
 using Briggs2010
@@ -25,3 +27,4 @@ include("factors.jl")
 include("typed.jl")
 include("systems.jl")
 include("composition.jl")
+include("thresholds.jl")

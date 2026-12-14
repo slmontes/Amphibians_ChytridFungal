@@ -32,6 +32,19 @@ using Briggs2010: tokens, hill
     bad = [ph.name == :summer ? Phase(:summer, 100, :exact; observed = true) : ph for ph in briggs_year(s)]
     @test_throws ErrorException simulate_briggs(bn, u0; years = 1, year = bad)
 
+    # management over time: no change is no change, draw for draw; a schedule that sets
+    # another setting's parameters is that setting's net; a pulse edits the state
+    c = simulate_briggs(bn, u0; years = 2, seed = 5, stop = false, parameters = y -> Dict{Symbol,Float64}())
+    @test c.years == a.years && c.u == a.u
+    s2 = briggs_unstructured(; f = 0.5, γ = 3e-4, K = 6, εZ = 5.0)
+    other = Dict(x => v for (x, v) in briggs_parameters(s2) if haskey(parameter_values(bn.sm.cn), x))
+    d = simulate_briggs(bn, u0; years = 2, seed = 5, stop = false, parameters = y -> other)
+    e = simulate_briggs(briggs_at(bn, s2), u0; years = 2, seed = 5, stop = false)
+    @test d.years == e.years && d.years != a.years
+    z = bn.idx[:Z]
+    g = simulate_briggs(bn, u0; years = 3, seed = 5, stop = false, pulse = (y, u, rng) -> y == 2 && (u[z] = 0.0))
+    @test g.starts[2][z] == 0 && a.years[1] == g.years[1]
+
     # open systems: the blocks read as systems and composed give the composite net's
     # vector field and jumps, for every variant, for one phase or all
     rng = Xoshiro(3)

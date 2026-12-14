@@ -519,8 +519,9 @@ function briggs_status(bn::BriggsNet, u)
 end
 
 """
-    simulate_briggs(bn, u0; years, year = briggs_year(bn.setting), k = rates, seed = 1,
-                    epsilon = 0.01, daily = Int[], stop = true) -> (years, starts, summers, u)
+    simulate_briggs(bn, u0; years, year = briggs_year(bn.setting), seed = 1, epsilon = 0.01,
+                    daily = Int[], stop = true, parameters = nothing, pulse = nothing)
+        -> (years, starts, summers, u)
 
 Run `years` years from `u0` (the start of a year). A year is the composition of its
 phases' steps (`year`, a vector of [`Phase`](@ref)s): each phase is the composite with only
@@ -532,18 +533,32 @@ the end of each year's observed phase, the summer (`years`), and at the start of
 year (`starts`), the daily states of the observed phase in the years in `daily`, and the
 final state `u` (the start of the next year). With `stop`, the run ends early once frogs
 or Bd are gone (Bd cannot return without an external source; frogs cannot return).
+
+Management over time: `parameters(y)`, if given, is a `Dict` of the parameters (by name)
+that differ from the net's in year `y` (empty for none), and the year runs on the net at
+those values (`with_parameters`, built once per distinct set); `pulse(y, u, rng)`, if
+given, edits the state `u` in place at the start of year `y`. Without them a run is the
+same, draw for draw, as before they existed.
 """
 function simulate_briggs(bn::BriggsNet, u0::AbstractVector; years::Integer, year = briggs_year(bn.setting),
                          seed::Integer = 1, epsilon = 0.01, daily = Int[],
                          stop::Bool = true, rng = Xoshiro(seed), aggregator = Direct(),
-                         verbose::Bool = false)
+                         verbose::Bool = false, parameters = nothing, pulse = nothing)
     cn = bn.sm.cn
     _check_year(cn, year)
-    step = Dict(ph.name => _phase_step(bn, ph, aggregator, epsilon) for ph in year)
+    # the phase steps of each parameter set used, built once
+    cache = Dict{Any,Dict{Symbol,Any}}()
+    steps(P) = get!(cache, P) do
+        b = (P === nothing || isempty(P)) ? bn :
+            BriggsNet(bn.setting, StochasticModel(with_parameters(cn, P), bn.sm.reactants, bn.sm.change), bn.phase, bn.idx)
+        Dict{Symbol,Any}(ph.name => _phase_step(b, ph, aggregator, epsilon) for ph in year)
+    end
     u = float.(collect(u0))
     starts, ends, summers = Vector{Vector{Float64}}(), Vector{Vector{Float64}}(), Dict{Int,Any}()
     for y in 1:years
+        pulse === nothing || pulse(y, u, rng)
         push!(starts, copy(u))
+        step = steps(parameters === nothing ? nothing : parameters(y))
         for ph in year
             tph = time()
             # τ-leaping keeps every step unless given a save time strictly inside the

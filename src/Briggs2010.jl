@@ -20,6 +20,8 @@ dendrobatidis*, Bd), built from one open Petri net per frog slot:
 - `src/systems.jl`: open dynamical systems (a block read as one, or one written as
   functions) and their composition along a wiring diagram (`compose_systems`), read as an
   ODE (`system_vectorfield`) or a jump process (`system_problem`).
+- `src/ngm.jl`: the next-generation matrix of a composite at a disease-free state, read from
+  its transitions (`next_generation`, `briggs_next_generation`).
 - `src/factors.jl`: rate laws composed from generic factors (`RateExpr`). The factor
   constructors are not exported: `using Briggs2010: tokens, atleast, below, saturating,
   hill, logistic`.
@@ -45,6 +47,7 @@ export BriggsStage, BriggsSetting, BriggsNet, briggs_unstructured, briggs_tadpol
        briggs_blocks, briggs_slot_block, briggs_pool_block, briggs_parameters, briggs_at, briggs_state,
        briggs_status, briggs_stage_indices, simulate_briggs, Phase, briggs_year, briggs_compiled,
        BRIGGS_TYPES, briggs_mechanism, briggs_line_structure, briggs_slot_template
+export next_generation, briggs_next_generation
 
 include("parameters.jl")
 include("petri.jl")
@@ -54,5 +57,6 @@ include("typed.jl")
 include("systems.jl")
 include("stochastic.jl")
 include("model.jl")
+include("ngm.jl")
 
 end # module
