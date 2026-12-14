@@ -15,7 +15,7 @@
   at 500 dpi and thinned to one point per 4×4 pixel cell. Which contour a point is on is not
   recorded.
 
-Both files were made once from the paper's PDF in `paper/`, as described above (with
+Both files were made once from the [paper's PDF](https://pmc.ncbi.nlm.nih.gov/articles/PMC2906864/), as described above (with
 poppler's `pdftocairo` for the vector paths and `pdftoppm` for the raster), by a script
 that has since been removed; the files are the record.
 

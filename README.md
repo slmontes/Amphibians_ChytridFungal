@@ -1,6 +1,6 @@
 # Reproducing Briggs et al. (2010) with composed open Petri nets
 
-Briggs, Knapp & Vredenburg (2010, *PNAS* 107:9695, doi:10.1073/pnas.0912886107) explained why
+[Briggs, Knapp & Vredenburg (2010, *PNAS* 107:9695)](https://pmc.ncbi.nlm.nih.gov/articles/PMC2906864/) explained why
 chytrid (*Batrachochytrium dendrobatidis*, Bd) wipes out mountain yellow-legged frogs in some
 lakes and persists with them in others. This repository rebuilds every model figure of the
 paper (Figs. 2–4) from **one open Petri net per frog**, composed with AlgebraicPetri.jl's
@@ -10,13 +10,12 @@ the advantages and disadvantages of building the model this way.
 
 ![Graphical abstract](vignettes/briggs2010/graphical_abstract.svg)
 
-**Status:** run and tested on Julia 1.11.6 (2026-12-12) with AlgebraicPetri v0.10.0 (Catlab
-0.17.7 and JumpProcesses 9.23.1, both patched, see below). All 34 tests pass. The vignette
-renders with Quarto.
+**Status:** run and tested on Julia 1.11.6 (2026-12-14) with AlgebraicPetri v0.10.0 (Catlab
+0.17.7 and JumpProcesses 9.23.1, both patched, see below). All 302 tests, in seven tiers,
+pass. The vignette renders with Quarto.
 
-The package, `Briggs2010`, holds only what the reproduction uses. It began as
-`ChytridCommunity`, a multi-host pond-community model; that model, its vignette, its tests and
-the Daversa et al. (2022) data are now in `../Amphibians_ChytridFungal_PondCommunity`.
+The package, `Briggs2010`, holds only what the reproduction uses. It was split out of a
+larger, multi-host pond-community model, which is kept separately.
 
 ## Running
 
@@ -59,7 +58,6 @@ renders without rerunning the scripts.
 | `test/briggs2010.jl` | Tier 3: the variants compose in a tree to the flat composite; a simulated year gives the distributions of the SI Methods (binomial survival, Poisson offspring, the ceiling); tadpole loads are held at their cap |
 | `test/factors.jl` | Tier 4: the factor-law algebra; the model's laws in factor form; and laws the model does not need (a Hill hazard, saturating and logistic births) composed with no change to the package |
 | `test/typed.jl` | Tier 5: every block is typed; mis-typed transitions and gluings are refused; the product has one transition per event and stage with that stage's rate, cap and threshold; lumping gives the product's vector field; a renamed block keeps its laws, and the tree and flat composites carry every law to the same species |
-| `test/composition.jl` | Tier 7: parameters are shared by name and a conflicting value is refused; a net evaluated at another setting is the net built there, array for array (including Fig. 4A to 4C); the composition tree's substituted diagrams are isomorphic to the flat diagram, each group exposes exactly what it shares, and gluing along it gives the flat composite |
 | `test/systems.jl` | Tier 6: every transition's phase is carried into the composite and fits its year; the year is an argument of the simulator; blocks composed as open systems give the compiled net's vector field and jumps for every variant; composites compose again; boxes written as functions compose with blocks in both readings |
-| `paper/` | Not in the repository: a local copy of the paper and its SI (copyright PNAS) |
+| `test/composition.jl` | Tier 7: parameters are shared by name and a conflicting value is refused; a net evaluated at another setting is the net built there, array for array (including Fig. 4A to 4C); the composition tree's substituted diagrams are isomorphic to the flat diagram, each group exposes exactly what it shares, and gluing along it gives the flat composite |
 | `patches/` | Local copies of two packages, with their changes marked as local patches and no version change, wired in through `[sources]` in `Project.toml`. `JumpProcesses.jl` 9.23.1: `compute_tau` in `src/simple_regular_solve.jl` loops over each jump's net stoichiometry instead of a dense matrix (about 800× faster, the same steps); and after a rejected leap the halved step is kept until a leap succeeds (upstream recomputes the same step and retries, which stalls when many species are one event from zero, as when thousands of dead frogs' last sporangia are cleared). `Catlab.jl` 0.17.7: `pointwise_colimit_apex` in `src/categorical_algebra/pointwise/limits_colimits/Colimits.jl` inverts each inclusion once instead of searching it for every part, so composition grows linearly with the net (the same composite). Newer releases are blocked by AlgebraicPetri's compat bounds. |
