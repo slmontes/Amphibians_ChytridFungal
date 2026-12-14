@@ -1,0 +1,23 @@
+[deps]
+Catlab = "134e5e36-593f-5add-ad60-77f754baafbe"
+Colors = "5ae59095-9a9b-59fe-a467-6f913c188581"
+Compose = "a81c6b42-2e10-5240-aca2-a61377ecd94b"
+Convex = "f65535da-76fb-5f13-bab9-19810c17039a"
+DataStructures = "864edb3b-99cc-5e75-8d2d-829cb0a9cfe8"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+GATlab = "f0ffcf3b-d13a-433e-917c-cc44ccf5ead2"
+Graphviz_jll = "3c863552-8265-54e4-a6dc-903eb78fde85"
+JSON3 = "0f8b85d8-7281-11e9-16c2-39a750bddbf1"
+JSONSchema = "7d188eb4-7ad8-530c-ae41-71a32a6d4692"
+LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
+Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
+LiveServer = "16fef848-5104-11e9-1b77-fb7a48bbb589"
+PEG = "12d937ae-5f68-53be-93c9-3a6f997a20a8"
+PrettyTables = "08abe8d2-0d0c-5749-adfa-8a2ac140af0d"
+SCS = "c946c3f1-0d1f-5ce8-9dea-7daa1f7e2d13"
+TikzCDs = "1e332c56-9431-4126-8a34-92cbdf251ae4"
+TikzPictures = "37f6aa50-8035-52d0-81c2-5a1d08754b2d"
+
+[compat]
+Documenter = "^1"
+TikzCDs = "^0.2.1"

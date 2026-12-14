@@ -1,0 +1,13 @@
+.DS_Store
+.vscode
+
+# Jupyter
+.ipynb_checkpoints
+
+# Julia
+.benchmarkci
+benchmark/*.json
+Manifest.toml
+*.jl.cov
+*.jl.*.cov
+*.jl.mem

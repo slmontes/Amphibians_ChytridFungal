@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# Composed nets, cached by scripts/briggs2010_compose.jl; `load_net` recomposes a missing one
+scripts/cache/
+
+# Quarto's working files (the vignette's _freeze/ is kept: it holds the executed results)
+vignettes/.quarto/
+**/*.quarto_ipynb
+
+# Kept locally, not in the repository: the paper and its SI (copyright PNAS), and drafts
+paper/
+notes/
+
+# Claude Code's instructions and local settings
+CLAUDE.md
+.claude/

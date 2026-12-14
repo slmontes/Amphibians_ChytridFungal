@@ -1,0 +1,14 @@
+# Briggs CJ, Knapp RA, Vredenburg VT (2010) Enzootic and epizootic dynamics of the chytrid
+# fungal pathogen of amphibians. PNAS 107(21):9695-9700. doi:10.1073/pnas.0912886107
+# Values from the Fig. 2B and 2C legends; Smax from the text and Fig. 4.
+V = 1.0          # pool volume (Fig. 2B)
+gamma = 0.01     # zoospore encounter rate, volume day^-1 (Fig. 2B)
+mu = 1.0         # zoospore death rate, day^-1 (Fig. 2B)
+eta = 17.5       # zoospores released per sporangium per day (Fig. 2B)
+sigma = 0.2      # sporangium loss rate, day^-1 (Fig. 2B)
+nu = 0.05        # establishment probability (Fig. 2C)
+f = 0.05         # fraction of zoospores reinfecting their own host (Fig. 2C)
+Smax = 10000.0   # lethal load, sporangia (text; Fig. 4)
+
+[published]
+density_threshold = 20.0     # "a density of ~20 frogs" (Fig. 2C legend)

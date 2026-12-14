@@ -1,0 +1,12 @@
+# scripts/briggs2010_fig3.jl tadpole-check: 3 runs per point, 10 years, one frog infected with 10 sporangia
+f,gamma,paper,runs,both,frogs_only,bd_only,neither
+0.05,1e-06,persist,3,3,0,0,0
+0,0.0001,persist,3,3,0,0,0
+0.05,0.001,persist,3,3,0,0,0
+0.3,1e-07,persist,3,3,0,0,0
+0.5,1e-08,persist,3,3,0,0,0
+0.8,1e-09,persist,3,2,1,0,0
+0.05,0.01,extinct,3,3,0,0,0
+0.5,1e-05,extinct,3,0,1,0,2
+0.8,1e-05,extinct,3,0,0,0,3
+0,1e-08,Bd lost,3,0,3,0,0
