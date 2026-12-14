@@ -39,6 +39,15 @@ using Catlab.WiringDiagrams: nboxes, njunctions
         @test arrays(at.sm.cn) == arrays(built.sm.cn)
         @test at.sm.change == built.sm.change && at.setting == s2
     end
+    # a net evaluated at other values remembers them: a later change of some parameters
+    # starts from those values, not from the ones the net was composed at
+    s1 = briggs_fullstage(; γ_adult = 1e-6, tad_slots = 4, adult_slots = 3)
+    s2 = briggs_fullstage(; γ_adult = 1e-4, tad_slots = 4, adult_slots = 3)
+    at2 = briggs_at(BriggsNet(s1), s2).sm.cn
+    @test parameter_values(at2)[:γ_tad1] == 1e-2
+    change = Dict(:ν_adult => 0.02, :ν_sub1 => 0.02, :ν_sub2 => 0.02)
+    both = merge(Dict(x => v for (x, v) in briggs_parameters(s2) if haskey(parameter_values(at2), x)), change)
+    @test arrays(with_parameters(at2, change)) == arrays(with_parameters(BriggsNet(s2).sm.cn, both))
     # only parameters move: another structure, or an unknown parameter, is refused
     bn = BriggsNet(briggs_unstructured(; f = 0.2, γ = 1e-4, K = 5))
     @test_throws ErrorException briggs_at(bn, briggs_unstructured(; f = 0.2, γ = 1e-4, K = 6))

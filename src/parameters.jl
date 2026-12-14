@@ -74,6 +74,21 @@ function pvalue(e::ParamExpr, p = nothing)
     error("unknown parameter expression $op")
 end
 
+"""
+    rebind(e, q, memo = IdDict()) -> ParamExpr
+
+`e` with each parameter named in `q` set to its value there: the same expression, at new
+current values. An expression shared by many transitions is rebound once (`memo`).
+"""
+function rebind(e::ParamExpr, q::AbstractDict, memo::IdDict = IdDict{ParamExpr,ParamExpr}())
+    get!(memo, e) do
+        e.op == :param && return haskey(q, e.name) ? param(e.name, q[e.name]) : e
+        isempty(e.args) && return e
+        args = [rebind(a, q, memo) for a in e.args]
+        all(a === b for (a, b) in zip(args, e.args)) ? e : ParamExpr(e.op, e.value, e.name, args)
+    end
+end
+
 """The parameters of `e` with their current values."""
 function parameter_values(e::ParamExpr, into = Dict{Symbol,Float64}())
     if e.op == :param

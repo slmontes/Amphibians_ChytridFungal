@@ -297,26 +297,31 @@ end
 """
     with_parameters(cn, p) -> CompiledNet
 
-`cn` with its parameters at the values in `p` (name => value; the others as they are):
-every rate constant, and every constant of a law, that depends on them is evaluated
-again. The structure, arcs and laws are shared with `cn`; no block is rebuilt.
+`cn` with its parameters at the values in `p` (name => value; the others at their current
+values in `cn`): every rate constant, and every constant of a law, that depends on them is
+evaluated again, and the parameters in the expressions take their new values, so that a
+later call that changes only some parameters starts from these. The structure, arcs and
+laws are shared with `cn`; no block is rebuilt.
 """
 function with_parameters(cn::CompiledNet, p::AbstractDict)
     known = parameter_values(cn)
     unknown = [x for x in keys(p) if !haskey(known, Symbol(x))]
     isempty(unknown) || error("the net has no parameters $unknown")
     q = Dict(Symbol(x) => float(v) for (x, v) in p)
-    k = [pvalue(e, q) for e in cn.kexpr]
+    memo = IdDict{ParamExpr,ParamExpr}()
+    kexpr = [rebind(e, q, memo) for e in cn.kexpr]
+    cexprs = [isempty(cs) ? cs : [i => rebind(e, q, memo) for (i, e) in cs] for cs in cn.cexprs]
+    k = [pvalue(e) for e in kexpr]
     consts = map(eachindex(cn.consts)) do t
-        isempty(cn.cexprs[t]) && return cn.consts[t]
+        isempty(cexprs[t]) && return cn.consts[t]
         c = copy(cn.consts[t])
-        for (i, e) in cn.cexprs[t]
-            c[i] = pvalue(e, q)
+        for (i, e) in cexprs[t]
+            c[i] = pvalue(e)
         end
         c
     end
     return CompiledNet(cn.net, cn.blocks, cn.species, cn.transitions, k, cn.kind, cn.inputs, cn.outputs,
-                       cn.reads, consts, cn.phase, cn.kexpr, cn.cexprs)
+                       cn.reads, consts, cn.phase, kexpr, cexprs)
 end
 function CompiledNet(blocks::AbstractVector{Block})
     net, maps = compose(blocks; maps = true)
