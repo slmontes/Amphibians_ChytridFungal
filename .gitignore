@@ -11,7 +11,3 @@ vignettes/.quarto/
 # Kept locally, not in the repository: the paper and its SI (copyright PNAS), and drafts
 paper/
 notes/
-
-# Claude Code's instructions and local settings
-CLAUDE.md
-.claude/
