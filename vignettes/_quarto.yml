@@ -2,6 +2,8 @@ project:
   type: default
   render:
     - "*/*.qmd"
+  # the HTML's embedded resources delete the gfm figures; put them back (see the script)
+  post-render: _gfm_figures.py
 
 # quarto does not reliably apply a project-wide engine (quarto-cli#3157), so every .qmd
 # also sets `engine: julia` in its own front matter.
@@ -15,6 +17,11 @@ format:
     theme: cosmo
     toc: true
     embed-resources: true
+    fig-format: svg
+  # GitHub-flavoured Markdown, so that GitHub shows the vignettes: <name>.md, its figures
+  # in <name>_files/
+  gfm:
+    toc: true
     fig-format: svg
 
 execute:

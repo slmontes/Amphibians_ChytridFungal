@@ -4,9 +4,11 @@
 chytrid (*Batrachochytrium dendrobatidis*, Bd) wipes out mountain yellow-legged frogs in some
 lakes and persists with them in others. This repository rebuilds every model figure of the
 paper (Figs. 2–4) from **one open Petri net per frog**, composed with AlgebraicPetri.jl's
-`oapply` and simulated with JumpProcesses.jl. The vignette is
-`vignettes/briggs2010/briggs2010.qmd`. It starts with a graphical abstract and ends with
-the advantages and disadvantages of building the model this way.
+`oapply` and simulated with JumpProcesses.jl. Read the vignette on GitHub as
+[`vignettes/briggs2010/briggs2010.md`](vignettes/briggs2010/briggs2010.md), or as
+self-contained HTML (`briggs2010.html`, beside it); its source is `briggs2010.qmd`. It starts
+with a graphical abstract and ends with the advantages and disadvantages of building the
+model this way.
 
 ![Graphical abstract](vignettes/briggs2010/graphical_abstract.svg)
 
@@ -41,7 +43,8 @@ renders without rerunning the scripts.
 
 | File | Contents |
 |---|---|
-| `vignettes/briggs2010/` | The vignette, its graphical abstract (`graphical_abstract.svg`) and the simulation results it reads |
+| `vignettes/briggs2010/` | The vignette (source `.qmd`; rendered as GitHub-flavoured Markdown, `.md` with its figures in `briggs2010_files/`, and as self-contained HTML), its graphical abstract (`graphical_abstract.svg`) and the simulation results it reads |
+| `vignettes/_quarto.yml`, `vignettes/_gfm_figures.py` | Rendering both formats; the script, run after every render, puts back the Markdown's figures, which the HTML's resource embedding deletes |
 | `src/model.jl` | Briggs et al. (2010)'s stochastic model variants (their Figs. 3 and 4): the type net, the mechanism and each line's structure; one slot per frog as their product, holding that frog's events through the year (Bd in summer; winter survival; breeding, metamorphosis and ageing in spring), composed with `compose_tree`. Each transition carries its phase; a year is a vector of `Phase`s (`briggs_year`), each run on the one composite, τ-leaping the summer and the clearing of dead frogs' loads and simulating the yearly events of single frogs exactly |
 | `src/petri.jl` | Open Petri nets with rate laws (`RateLaw`: mass action or a factor law) over their own species, renamed with `rename`; their composition with `oapply`, which also returns each block's map into the composite; and the compiled net (`CompiledNet`), whose laws are carried by those maps, and its vector field |
 | `src/typed.jl` | Typed blocks: each block's typing is checked by Catlab as a Petri net morphism into a type net (`BRIGGS_TYPES` for the model), and composition glues only species of one type. `stratify` multiplies two typed blocks over the type net (a Catlab pullback): each slot is the mechanism (how each kind of event fires, written once) times its line's structure (stages, rates, caps). `lump` merges transitions that differ only in catalysts into one at their summed rate, exactly |
