@@ -16,6 +16,32 @@
 - [8. Thresholds and outcomes](#8-thresholds-and-outcomes)
 - [References](#references)
 
+<div id="fig-abstract">
+
+<img src="graphical_abstract.svg"
+data-fig-alt="Six-panel graphical abstract in two rows. Top row, thresholds: a diagram of sporangia and the zoospore pool, with 83 zoospores shed per sporangium, 0.014 sporangia established per zoospore and 0.22 by self-reinfection, giving R₀ = 1.41 for 40 frogs; a curve of R₀ rising with the number of frogs, crossing 1 at 23.1 frogs; bars of the R₀ of adults and subadults alone and of tadpoles alone in the three exposure scenarios of Fig. 4: low exposure, where Bd persists (A); 100 times the exposure, a slow decline (B); and all stages exposed alike, a fast collapse (C). In A only the tadpoles sustain Bd on their own; in B and C each group does. R₀ is higher in B than in C although C collapses, because the matrix, taken at invasion, does not see how fast heavy loads kill the frogs. Bottom row, programmes: a timeline of treatments of tadpoles and of adults and subadults from year 20 to 40, composed into one programme, with a disinfection each spring; three small plots of adult frogs over years 10 to 50 in scenarios A, B and C, with a dashed line where Bd arrives, at year 20, and the programmes&#39; years shaded: in A, treating tadpoles at 84% keeps Bd out and the adults at 100, while treating adults and subadults protects them only while it lasts; in B, treating both groups at 80% protects the adults only while it lasts, and treating every stage at 90% keeps Bd out; in C, without management every frog dies within three years, treating both groups at 80% lets the adults crash before Bd dies out and they recover, and treating every stage at 90% keeps Bd out. Last, the R₀ under each of eleven programmes on a log scale, one dot per run coloured by its outcome: the three programmes with R₀ at or below 1 kept Bd out in every run; above 1, Bd persisted in scenarios A and B, and in C it either died out after the frogs crashed or killed every frog."
+alt="Six-panel graphical abstract in two rows. Top row, thresholds: a diagram of sporangia and the zoospore pool, with 83 zoospores shed per sporangium, 0.014 sporangia established per zoospore and 0.22 by self-reinfection, giving R₀ = 1.41 for 40 frogs; a curve of R₀ rising with the number of frogs, crossing 1 at 23.1 frogs; bars of the R₀ of adults and subadults alone and of tadpoles alone in the three exposure scenarios of Fig. 4: low exposure, where Bd persists (A); 100 times the exposure, a slow decline (B); and all stages exposed alike, a fast collapse (C). In A only the tadpoles sustain Bd on their own; in B and C each group does. R₀ is higher in B than in C although C collapses, because the matrix, taken at invasion, does not see how fast heavy loads kill the frogs. Bottom row, programmes: a timeline of treatments of tadpoles and of adults and subadults from year 20 to 40, composed into one programme, with a disinfection each spring; three small plots of adult frogs over years 10 to 50 in scenarios A, B and C, with a dashed line where Bd arrives, at year 20, and the programmes&#39; years shaded: in A, treating tadpoles at 84% keeps Bd out and the adults at 100, while treating adults and subadults protects them only while it lasts; in B, treating both groups at 80% protects the adults only while it lasts, and treating every stage at 90% keeps Bd out; in C, without management every frog dies within three years, treating both groups at 80% lets the adults crash before Bd dies out and they recover, and treating every stage at 90% keeps Bd out. Last, the R₀ under each of eleven programmes on a log scale, one dot per run coloured by its outcome: the three programmes with R₀ at or below 1 kept Bd out in every run; above 1, Bd persisted in scenarios A and B, and in C it either died out after the frogs crashed or killed every frog." />
+
+Figure 1: Graphical abstract. Part 1, thresholds: the next-generation
+matrix read from the composite, sporangia and the zoospore pool, folded
+by ContACT into one R₀ (panel 1; section 1); R₀ against the number of
+frogs, which crosses 1 at the first vignette’s density threshold (panel
+2; section 2); and in the stage structure of Fig. 4, the R₀ of each
+group of stages on its own and of all together, under the paper’s three
+exposure scenarios, which says which stages can sustain Bd but not how
+fast the frogs decline (panel 3; section 4). Part 2, programmes:
+management actions as atoms (a target, a span of years, an effect)
+composed into a programme (panel 4; section 6); adult frogs in each
+scenario of Fig. 4 with no management and under two programmes, coloured
+by outcome (panel 5; section 7); and R₀ under each programme against the
+outcome of each run (panel 6; section 8). R₀ values are computed in
+closed form from the paper’s equations and equal the vignette’s; the
+simulations are 3 runs per programme with the seeds of Fig. 4. Drawn by
+`scripts/briggs2010_management_abstract.py` from the files in this
+folder, the first vignette’s Fig. 4 results and `data/briggs2010/`.
+
+</div>
+
 > [!NOTE]
 >
 > ### What this vignette does
@@ -378,13 +404,19 @@ foreach(((id, panel, what, _),) -> println("| `", id, "` | ", panel, " | ", what
 | `B_both` | B | treat both, the two plans composed (⊕) |
 | `B_disinfect` | B | disinfect the pond at the start of each year |
 | `B_all90` | B | treat every stage: 90% of establishments prevented (part 1’s R₀ of 8.6 needs 88%) |
+| `C_tadpoles` | C | treat tadpoles: 80% of establishments prevented |
+| `C_post` | C | treat adults and subadults: 80% prevented |
+| `C_both` | C | treat both, the two plans composed (⊕) |
+| `C_all90` | C | treat every stage: 90% of establishments prevented (part 1’s R₀ of 7.6 needs 87%) |
 
 Treating tadpoles in panel A cuts their establishment by 84%, part 1’s
 control threshold for tadpoles. In panel B, where R₀ is 8.6 and no group
 can be targeted alone, a treatment of every stage must prevent more than
-1 − 1/8.6, 88% of establishments; the last programme prevents 90%.
-Programmes compose: treating both groups in panel B is the two
-treatments composed, one programme whose epochs are read off its atoms:
+1 − 1/8.6, 88% of establishments; the last programme prevents 90%. Panel
+C has panel B’s treatments: there R₀ is 7.6, and a treatment of every
+stage must prevent more than 87%. Programmes compose: treating both
+groups in panel B is the two treatments composed, one programme whose
+epochs are read off its atoms:
 
 ``` julia
 CI.explain(programs[5][4])
@@ -433,11 +465,12 @@ A programme runs on the composite through its named parameters: in each
 year, the parameters it changes are applied to the net with
 `with_parameters`, built once for each distinct set, and its state edits
 are applied at the start of the year (`briggs_schedule`, then
-`simulate_briggs`’s `parameters` and `pulse`). Without a programme, a
+`simulate_briggs`‘s `parameters` and `pulse`). Without a programme, a
 run is the run of Fig. 4, draw for draw.
 `scripts/briggs2010_interventions.jl` made three runs of each programme,
 with the seeds of Fig. 4, so each is paired with a run of the first
-vignette without management.
+vignette without management. The runs of panel C go on to year 50, ten
+years past Fig. 4’s, to follow the programmes’ end.
 
 ## 7. What the programmes do
 
@@ -449,17 +482,19 @@ function readruns(path)
     Dict(String(h) => [r[i] for r in rows] for (i, h) in enumerate(hdr))
 end
 here(f) = joinpath(@__DIR__, f)
-runs = Dict("A_none" => readruns(joinpath(@__DIR__, "..", "briggs2010", "fig4a_years.csv")),
-            "B_none" => readruns(joinpath(@__DIR__, "..", "briggs2010", "fig4b_years.csv")))
+runs = Dict("$(p)_none" => readruns(joinpath(@__DIR__, "..", "briggs2010", "fig4$(lowercase(p))_years.csv"))
+            for p in ("A", "B", "C"))
 for (id, _, _, _) in programs
     runs[id] = readruns(here("interventions_$(id).csv"))
 end
-labels = Dict("A_none" => "no management", "B_none" => "no management", "A_tadpoles" => "treat tadpoles",
-              "A_post" => "treat adults and subadults", "B_tadpoles" => "treat tadpoles",
-              "B_post" => "treat adults and subadults", "B_both" => "treat both", "B_disinfect" => "disinfect the pond",
-              "B_all90" => "treat every stage, 90%")
-colours = Dict("A_none" => REF, "B_none" => REF, "A_tadpoles" => C3, "A_post" => C1, "B_tadpoles" => C3,
-               "B_post" => C1, "B_both" => C2, "B_disinfect" => C4, "B_all90" => colorant"#6c3fb5")
+labels, colours = Dict{String,String}(), Dict{String,Any}()
+for p in ("A", "B", "C")
+    for (what, label, colour) in (("none", "no management", REF), ("tadpoles", "treat tadpoles", C3),
+                                  ("post", "treat adults and subadults", C1), ("both", "treat both", C2),
+                                  ("disinfect", "disinfect the pond", C4), ("all90", "treat every stage, 90%", colorant"#6c3fb5"))
+        labels["$(p)_$what"], colours["$(p)_$what"] = label, colour
+    end
+end
 function trajectories!(plt, id, column; f = identity)
     d = runs[id]
     seeds = sort(unique(d["seed"]))
@@ -473,7 +508,8 @@ function trajectories!(plt, id, column; f = identity)
     plot!(plt, ys, m; color = colours[id], label = labels[id])
 end
 panelsets = [("A", ["A_none", "A_tadpoles", "A_post"]),
-             ("B", ["B_none", "B_tadpoles", "B_post", "B_both", "B_disinfect", "B_all90"])]
+             ("B", ["B_none", "B_tadpoles", "B_post", "B_both", "B_disinfect", "B_all90"]),
+             ("C", ["C_none", "C_tadpoles", "C_post", "C_both", "C_all90"])]
 plots = []
 for (panel, ids) in panelsets
     pa = plot(; title = "panel $panel: adults at the end of summer", ylabel = "adult frogs", ylim = (0, 105),
@@ -483,53 +519,68 @@ for (panel, ids) in panelsets
         trajectories!(pa, id, "adult_end")
         trajectories!(pz, id, "Z"; f = z -> z / 1e6)
     end
-    vspan!(pa, [20, 40]; color = REF, alpha = 0.08, label = "")
-    vspan!(pz, [20, 40]; color = REF, alpha = 0.08, label = "")
+    for p in (pa, pz)
+        vspan!(p, [20, 40]; color = REF, alpha = 0.08, label = "")
+        vline!(p, [20]; color = :black, linestyle = :dash, linewidth = 1, label = "")   # Bd arrives
+        annotate!(p, 19, ylims(p)[2] / 2, text("Bd arrives", 7, :black; rotation = 90))
+    end
     push!(plots, pa, pz)
 end
-plot(plots[1], plots[3], plots[2], plots[4]; layout = (2, 2), size = (980, 760))
+plot(plots...; layout = (3, 2), size = (980, 1100))
 ```
 
 ![](briggs2010_management_files/figure-commonmark/cell-15-output-1.svg)
 
-The shaded years are those of the programmes; thick lines are the means
-of the three runs, thin lines the runs.
+Bd arrives at the start of year 20, after 19 Bd-free years (dashed
+line), and the programmes start with it; the shaded years are those of
+the programmes. Thick lines are the means of the three runs, thin lines
+the runs. Panel C’s runs without management end at year 40, as in Fig.
+4.
 
 ``` julia
 alive(d, y) = [d["adult_end"][k] for k in eachindex(d["year"]) if d["year"][k] == y]
+fewest(d) = [minimum(d["adult_end"][k] for k in eachindex(d["year"]) if d["seed"][k] == s && 20 <= d["year"][k] <= 39)
+             for s in sort(unique(d["seed"]))]
 bd(d, y) = [d["Z"][k] > 0 || any(c -> startswith(c, "S_") && !isnan(d[c][k]) && d[c][k] > 0, keys(d))
             for k in eachindex(d["year"]) if d["year"][k] == y]
 # R₀ while a programme is in force: the next-generation matrix of section 4, at the
 # programme's parameters (in year 20), the pool folded
 byid = Dict(id => prog for (id, _, _, prog) in programs)
-function R0_under(id, panel)
-    bn = briggs_at(net, Dict(panels)[panel])
+panel_nets = Dict(p => briggs_at(net, s) for (p, s) in panels)   # one net per panel, reused
+function R0_under(id, panel; at = counts)          # `at`: the frogs of each stage
+    bn = panel_nets[panel]
     P = haskey(byid, id) ? briggs_schedule(byid[id], bn).parameters(20) : Dict{Symbol,Float64}()
     b = BriggsNet(bn.setting, StochasticModel(with_parameters(bn.sm.cn, P), bn.sm.reactants, bn.sm.change), bn.phase, bn.idx)
-    K, lab = briggs_next_generation(b, briggs_state(b; counts))
+    K, lab = briggs_next_generation(b, briggs_state(b; counts = at))
     ρ(eliminate_groups(K, [length(lab)]))
 end
-println("| Panel | Programme | R₀ while in force | adults, year 39 (runs) | Bd present, year 39 | adults, last year | Bd present, last year |")
-println("|---|---|---:|---|---|---|---|")
+println("| Panel | Programme | R₀ while in force | fewest adults, years 20–39 (runs) | adults, year 39 | Bd present, year 39 | adults, last year | Bd present, last year |")
+println("|---|---|---:|---|---|---|---|---|")
 for (panel, ids) in panelsets, id in ids
     d = runs[id]
     last = Int(maximum(d["year"]))
-    @printf("| %s | %s | %.2f | %s | %d of 3 | %s | %d of 3 |\n", panel, labels[id], R0_under(id, panel),
-            join(Int.(alive(d, 39)), ", "), count(bd(d, 39)), join(Int.(alive(d, last)), ", "), count(bd(d, last)))
+    @printf("| %s | %s | %.2f | %s | %s | %d of 3 | %s | %d of 3 |\n", panel, labels[id], R0_under(id, panel),
+            join(Int.(fewest(d)), ", "), join(Int.(alive(d, 39)), ", "), count(bd(d, 39)),
+            join(Int.(alive(d, last)), ", "), count(bd(d, last)))
 end
 ```
 
-| Panel | Programme | R₀ while in force | adults, year 39 (runs) | Bd present, year 39 | adults, last year | Bd present, last year |
-|----|----|---:|----|----|----|----|
-| A | no management | 3.26 | 84, 61, 77 | 3 of 3 | 44, 66, 41 | 3 of 3 |
-| A | treat tadpoles | 1.00 | 100, 100, 100 | 0 of 3 | 100, 100, 100 | 0 of 3 |
-| A | treat adults and subadults | 3.20 | 100, 100, 100 | 3 of 3 | 33, 29, 100 | 3 of 3 |
-| B | no management | 8.57 | 16, 11, 12 | 3 of 3 | 2, 5, 5 | 3 of 3 |
-| B | treat tadpoles | 2.04 | 12, 15, 13 | 3 of 3 | 3, 6, 0 | 3 of 3 |
-| B | treat adults and subadults | 8.38 | 100, 100, 100 | 3 of 3 | 34, 43, 40 | 3 of 3 |
-| B | treat both | 1.71 | 100, 100, 100 | 3 of 3 | 31, 32, 36 | 3 of 3 |
-| B | disinfect the pond | 8.57 | 11, 20, 11 | 3 of 3 | 2, 3, 8 | 3 of 3 |
-| B | treat every stage, 90% | 0.86 | 100, 100, 100 | 0 of 3 | 100, 100, 100 | 0 of 3 |
+| Panel | Programme | R₀ while in force | fewest adults, years 20–39 (runs) | adults, year 39 | Bd present, year 39 | adults, last year | Bd present, last year |
+|----|----|---:|----|----|----|----|----|
+| A | no management | 3.26 | 28, 32, 21 | 84, 61, 77 | 3 of 3 | 44, 66, 41 | 3 of 3 |
+| A | treat tadpoles | 1.00 | 100, 100, 100 | 100, 100, 100 | 0 of 3 | 100, 100, 100 | 0 of 3 |
+| A | treat adults and subadults | 3.20 | 100, 100, 100 | 100, 100, 100 | 3 of 3 | 33, 29, 100 | 3 of 3 |
+| B | no management | 8.57 | 16, 11, 12 | 16, 11, 12 | 3 of 3 | 2, 5, 5 | 3 of 3 |
+| B | treat tadpoles | 2.04 | 12, 15, 13 | 12, 15, 13 | 3 of 3 | 3, 6, 0 | 3 of 3 |
+| B | treat adults and subadults | 8.38 | 100, 100, 100 | 100, 100, 100 | 3 of 3 | 34, 43, 40 | 3 of 3 |
+| B | treat both | 1.71 | 100, 100, 100 | 100, 100, 100 | 3 of 3 | 31, 32, 36 | 3 of 3 |
+| B | disinfect the pond | 8.57 | 11, 20, 11 | 11, 20, 11 | 3 of 3 | 2, 3, 8 | 3 of 3 |
+| B | treat every stage, 90% | 0.86 | 100, 100, 100 | 100, 100, 100 | 0 of 3 | 100, 100, 100 | 0 of 3 |
+| C | no management | 7.56 | 0, 0, 0 | 0, 0, 0 | 0 of 3 | 0, 0, 0 | 0 of 3 |
+| C | treat tadpoles | 3.34 | 0, 0, 0 | 0, 0, 0 | 0 of 3 | 0, 0, 0 | 0 of 3 |
+| C | treat adults and subadults | 6.18 | 0, 0, 0 | 100, 100, 100 | 1 of 3 | 0, 100, 100 | 0 of 3 |
+| C | treat both | 1.51 | 0, 0, 0 | 100, 100, 100 | 0 of 3 | 100, 100, 100 | 0 of 3 |
+| C | treat every stage, 90% | 0.76 | 100, 100, 100 | 100, 100, 100 | 0 of 3 | 100, 100, 100 | 0 of 3 |
 
 In panel A, treating the tadpoles at part 1’s control threshold cleared
 Bd within two summers of its arrival in every run, and the adults never
@@ -550,32 +601,82 @@ declined. Disinfecting the pond each spring made no difference: the
 sporangia on the frogs refill the pool, so emptying it does not touch
 the infection.
 
+In panel C, where Bd kills frogs of every stage within a summer or two,
+the programmes split three ways. Treating the tadpoles did nothing: as
+without management, every frog had died by the end of year 23, and Bd
+with them. Treating every stage at 90% kept Bd out, as in panel B: it
+was gone by the end of the summer it arrived, and the adults never
+declined. Treating the adults and subadults, or both groups at 80%, did
+not stop the epizootic: the adults died in the first summers, and with
+no adults to breed, the tadpoles metamorphosed and were not replaced,
+until a few hundred treated subadults were left. That is too few frogs
+for Bd. In a run of treating both groups, R₀ under the programme at the
+frogs alive at the start of each summer, were Bd to arrive among them,
+fell below 1, as below section 2’s density threshold:
+
+``` julia
+d, seed = runs["C_both"], 2
+for y in 21:25
+    k = findfirst(i -> d["seed"][i] == seed && d["year"][i] == y, eachindex(d["year"]))
+    at = Dict(st => round(Int, d[string(st)][k]) for st in stages)
+    @printf("year %d: %4d frogs, R₀ under the programme %.2f\n", y, sum(values(at)), R0_under("C_both", "C"; at))
+end
+```
+
+    year 21: 7507 frogs, R₀ under the programme 1.56
+    year 22: 3759 frogs, R₀ under the programme 1.42
+    year 23: 1692 frogs, R₀ under the programme 1.16
+    year 24:  541 frogs, R₀ under the programme 0.73
+    year 25:  377 frogs, R₀ under the programme 0.61
+
+Bd then died out, by year 25 in four of these six runs, and the
+survivors grew into a population of 100 adults free of Bd. In a fifth,
+treating both groups, a few zoospores outlasted the crash and infected
+the next generation of tadpoles, and two more outbreaks crashed the
+adults again before Bd died out, by year 39. In the sixth, treating the
+adults and subadults, Bd came back in the same way every five years,
+crashing the adults each time, and once the treatment ended it killed
+every frog, by year 43.
+
 ## 8. Thresholds and outcomes
 
 The programmes start when Bd arrives, so they ask the question that part
 1’s thresholds answer: can Bd establish while the programme is in force?
 The column “R₀ while in force” answers it from the next-generation
-matrix, at each programme’s parameters, and the simulations agree with
-it in every case. Where R₀ stays above 1, Bd persisted in every run:
-treating the adults and subadults, whose infection the tadpoles sustain
-(R₀ 3.2 in panel A, 8.4 in B); treating the tadpoles in panel B, where
-the adults and subadults sustain Bd on their own (2.0); and treating
-both groups at 80% in panel B, which divides an R₀ of 8.6 by five (1.7).
-Where R₀ falls to 1 or below, Bd died out in every run: treating every
-stage at 90% in panel B (0.86), and treating the tadpoles of panel A at
-their control threshold (1.00; the programme rounds part 1’s 84.4% to
-84%, so R₀ is 1.002, at the threshold, where an outbreak that starts
-from one infected frog dies out by chance). Disinfection targets the
+matrix, at each programme’s parameters. Where R₀ falls to 1 or below, Bd
+died out in every run, in every panel, and the frogs never declined:
+treating every stage at 90% in panels B and C (0.86 and 0.76), and
+treating the tadpoles of panel A at their control threshold (1.00; the
+programme rounds part 1’s 84.4% to 84%, so R₀ is 1.002, at the
+threshold, where an outbreak that starts from one infected frog dies out
+by chance). Where R₀ stays above 1, Bd established in every run. In
+panels A and B it then persisted in every run: treating the adults and
+subadults, whose infection the tadpoles sustain (R₀ 3.2 in panel A, 8.4
+in B); treating the tadpoles in panel B, where the adults and subadults
+sustain Bd on their own (2.0); and treating both groups at 80% in panel
+B, which divides an R₀ of 8.6 by five (1.7). Disinfection targets the
 pool, which in the next-generation matrix is a carrier with no chains of
 its own: emptying it removes none of the infections that sustain Bd.
+
+In panel C, R₀ above 1 did not always mean that Bd persisted, because Bd
+kills the frogs faster than it can keep spreading among them. Where
+treated frogs survived the crash, Bd died out after it (treating both
+groups, R₀ 1.5, in every run; treating the adults and subadults, 6.2, in
+two runs of three); where none survived, as when only the tadpoles were
+treated (3.3), every frog died. Either way the frogs crashed first. R₀
+\> 1 says that Bd can establish, not what follows, which depends on how
+fast it kills (section 5): the simulations follow it there.
 
 The thresholds also say how much is enough, which the simulations alone
 would find only by trial. In panel B a treatment of every stage must
 prevent more than 88% of establishments: 80% leaves R₀ at 1.7 and Bd in
-the pond, 90% clears it. Protecting the treated frogs is not the same as
-clearing Bd: every treatment that left R₀ above 1 kept the treated frogs
-alive while it lasted, and left the infection in the pond for when it
-stopped.
+the pond, 90% clears it. In panel C it must prevent more than 87%: 80%
+leaves R₀ at 1.5, and Bd crashes the frogs before it dies out; 90% keeps
+it out. Protecting the treated frogs is not the same as clearing Bd: in
+panels A and B every treatment that left R₀ above 1 kept the treated
+frogs alive while it lasted, and left the infection in the pond for when
+it stopped; in panel C none spared the frogs a crash. Only the
+programmes that brought R₀ to 1 or below kept Bd out.
 
 Two limits. The programmes test keeping Bd from establishing; a
 programme that starts after Bd has established faces higher loads and

@@ -5,7 +5,7 @@
 # with 10 sporangia at the start of year 20, then the programme. Writes one CSV per
 # programme, in the format of the Fig. 4 files, for part 2 of the management vignette.
 # Run from the recipe folder, in the vignettes' environment:
-#   julia -t 5 --project=vignettes scripts/briggs2010_interventions.jl     (~1 h)
+#   julia -t 5 --project=vignettes scripts/briggs2010_interventions.jl     (~1.5 h)
 #   ONLY=B_both julia -t 3 --project=vignettes scripts/briggs2010_interventions.jl
 include(joinpath(@__DIR__, "briggs2010_common.jl"))
 include(joinpath(@__DIR__, "briggs2010_programs.jl"))
@@ -14,15 +14,17 @@ using Printf
 const OUT = joinpath(@__DIR__, "..", "vignettes", "briggs2010_management")
 const SEEDS, INVADE = 1:3, 20
 const STAGES = (:adult, :sub1, :sub2, :tad1, :tad2, :tad3)
-settings = Dict("A" => briggs_fullstage(; γ_adult = 1e-6), "B" => briggs_fullstage(; γ_adult = 1e-4))
-years = Dict("A" => 51, "B" => 50)
+settings = Dict("A" => briggs_fullstage(; γ_adult = 1e-6), "B" => briggs_fullstage(; γ_adult = 1e-4),
+                "C" => briggs_fullstage(; γ_adult = 1e-3, γ_sub = 1e-3, γ_tad = 1e-3,
+                                        Smax_sub = 10_000.0, Smax_tad = 10_000.0))
+years = Dict("A" => 51, "B" => 50, "C" => 50)   # C past Fig. 4's 40 years, to follow the programmes' end
 
 t0 = time()
 net = load_net("fig4")
-nets = Dict(p => briggs_at(net, s) for (p, s) in settings)
 programs = briggs_programs(briggs_model(net))
 only_ = get(ENV, "ONLY", "")
 isempty(only_) || filter!(x -> x[1] in split(only_, ","), programs)
+nets = Dict(p => briggs_at(net, s) for (p, s) in settings if any(x -> x[2] == p, programs))
 @printf("%d programmes, composite of %d transitions, %.0f s\n", length(programs),
         length(net.sm.cn.transitions), time() - t0); flush(stdout)
 

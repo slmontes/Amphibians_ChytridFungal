@@ -30,9 +30,9 @@ disinfect(model; from = 20, to = 40) =
     briggs_programs(model) -> Vector
 
 The scenarios, as `(id, panel, description, program)`. In panel A the tadpoles carry Bd
-(part 1: 84% of their infections must be prevented); in panel B each group sustains Bd
-alone, and R₀ is 8.6, so a treatment of every stage must prevent 88%. Treatments last 20
-years from Bd's arrival.
+(part 1: 84% of their infections must be prevented); in panels B and C each group sustains
+Bd alone, and R₀ is 8.6 and 7.6, so a treatment of every stage must prevent 88% and 87%.
+Treatments last 20 years from Bd's arrival.
 """
 function briggs_programs(model)
     return [
@@ -50,6 +50,15 @@ function briggs_programs(model)
         ("B_disinfect", "B", "disinfect the pond at the start of each year",
          disinfect(model)),
         ("B_all90", "B", "treat every stage: 90% of establishments prevented (part 1's R₀ of 8.6 needs 88%)",
+         treat(model, (POST..., TADPOLES...), 0.1; name = :treat_all)),
+        ("C_tadpoles", "C", "treat tadpoles: 80% of establishments prevented",
+         treat(model, TADPOLES, 0.2; name = :treat_tadpoles)),
+        ("C_post", "C", "treat adults and subadults: 80% prevented",
+         treat(model, POST, 0.2; name = :treat_post)),
+        ("C_both", "C", "treat both, the two plans composed (⊕)",
+         CI.compose_interventions(treat(model, TADPOLES, 0.2; name = :treat_tadpoles),
+                                  treat(model, POST, 0.2; name = :treat_post))),
+        ("C_all90", "C", "treat every stage: 90% of establishments prevented (part 1's R₀ of 7.6 needs 87%)",
          treat(model, (POST..., TADPOLES...), 0.1; name = :treat_all)),
     ]
 end

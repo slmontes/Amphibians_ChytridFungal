@@ -19,10 +19,13 @@ targeted in the full stage structure of Fig. 4. Part 2 writes management actions
 programmes over the years with
 [CategoricalInterventions.jl](https://github.com/epirecipes/CategoricalInterventions.jl)
 (treating tadpoles, adults or every stage; disinfecting the pond), composes them, and
-simulates them on the composite: Bd is kept out exactly where the next-generation matrix
-under the programme gives R₀ ≤ 1.
+simulates them on the composite, in all three exposure scenarios of Fig. 4: Bd is kept out
+exactly where the next-generation matrix under the programme gives R₀ ≤ 1. Above 1 it
+persists, or, where it kills the frogs fastest, dies out only after the frogs have crashed.
 
-![Graphical abstract](vignettes/briggs2010/graphical_abstract.svg)
+![Graphical abstract of the first vignette](vignettes/briggs2010/graphical_abstract.svg)
+
+![Graphical abstract of the second vignette](vignettes/briggs2010_management/graphical_abstract.svg)
 
 **Status:** run and tested on Julia 1.11.6 (2026-12-14) with AlgebraicPetri v0.10.0 (Catlab
 0.17.7 and JumpProcesses 9.23.1, both patched, see below). All 331 tests, in eight tiers,
@@ -45,8 +48,9 @@ julia -t 5 --project scripts/briggs2010_fig3.jl unstructured   # Fig. 3A–B (~2
 julia -t 5 --project scripts/briggs2010_fig3.jl external       # Fig. 3C–D (~5 min)
 julia -t 5 --project scripts/briggs2010_fig3.jl tadpole-check  # Fig. 3E–F at 10 points (~1 h)
 julia -t 5 --project scripts/briggs2010_fig4.jl                # Fig. 4 (~20 min)
-julia -t 5 --project=vignettes scripts/briggs2010_interventions.jl  # management programmes (~1 h)
-python3 scripts/briggs2010_graphical_abstract.py               # the graphical abstract (stdlib only)
+julia -t 5 --project=vignettes scripts/briggs2010_interventions.jl  # management programmes (~1.5 h)
+python3 scripts/briggs2010_graphical_abstract.py               # the first graphical abstract (stdlib only)
+python3 scripts/briggs2010_management_abstract.py              # the second graphical abstract (stdlib only)
 cd vignettes && julia --project -e 'using Pkg; Pkg.instantiate()'
 quarto render                                                  # both vignettes, as Markdown and HTML
 ```
@@ -60,7 +64,7 @@ from `scripts/cache/`, and composes it first (about 2 minutes) if it is not ther
 | File | Contents |
 |---|---|
 | `vignettes/briggs2010/` | The vignette (source `.qmd`; rendered as GitHub-flavoured Markdown, `.md` with its figures in `briggs2010_files/`, and as self-contained HTML), its graphical abstract (`graphical_abstract.svg`) and the simulation results it reads |
-| `vignettes/briggs2010_management/` | The second vignette: thresholds for Bd's spread and its control, from the composite's next-generation matrix with ContACT (part 1), and management programmes composed with CategoricalInterventions and simulated (part 2), with the simulation results it reads |
+| `vignettes/briggs2010_management/` | The second vignette: thresholds for Bd's spread and its control, from the composite's next-generation matrix with ContACT (part 1), and management programmes composed with CategoricalInterventions and simulated (part 2), its graphical abstract (`graphical_abstract.svg`) and the simulation results it reads |
 | `vignettes/_quarto.yml`, `vignettes/_gfm_figures.py` | Rendering both formats; the script, run after every render, puts back the Markdown's figures, which the HTML's resource embedding deletes |
 | `src/model.jl` | Briggs et al. (2010)'s stochastic model variants (their Figs. 3 and 4): the type net, the mechanism and each line's structure; one slot per frog as their product, holding that frog's events through the year (Bd in summer; winter survival; breeding, metamorphosis and ageing in spring), composed with `compose_tree`. Each transition carries its phase; a year is a vector of `Phase`s (`briggs_year`), each run on the one composite, τ-leaping the summer and the clearing of dead frogs' loads and simulating the yearly events of single frogs exactly |
 | `src/petri.jl` | Open Petri nets with rate laws (`RateLaw`: mass action or a factor law) over their own species, renamed with `rename`; their composition with `oapply`, which also returns each block's map into the composite; and the compiled net (`CompiledNet`), whose laws are carried by those maps, and its vector field |
@@ -75,6 +79,7 @@ from `scripts/cache/`, and composes it first (about 2 minutes) if it is not ther
 | `scripts/briggs2010_fig3.jl`, `scripts/briggs2010_fig4.jl`, `scripts/briggs2010_common.jl`, `scripts/briggs2010_compose.jl` | The simulations for the vignette. Each composite (`unstructured`, `external`, `tadpole`, and `fig4`, which serves all three panels of Fig. 4) is composed once in its own Julia process and cached in `scripts/cache/` (composing the largest leaves gigabytes behind in the process that does it); each figure's settings are reached from it with `briggs_at` |
 | `scripts/briggs2010_programs.jl`, `scripts/briggs2010_interventions.jl` | The management programmes, written with CategoricalInterventions on the composite's named parameters and states, and their translation into `simulate_briggs`'s schedule (`parameters`, `pulse`); and their simulation on the Fig. 4 composite, with the seeds of Fig. 4. Run in the vignettes' environment |
 | `scripts/briggs2010_graphical_abstract.py` | Draws the graphical abstract: the model composed at every level, its composition with a reservoir host that is not a Petri net (thresholds in closed form from `data/briggs2010/parameters.toml`), and Figs. 3A and 4 from the vignette's CSV files (Python standard library only) |
+| `scripts/briggs2010_management_abstract.py` | Draws the second vignette's graphical abstract: its next-generation matrices in closed form from the paper's equations (they equal the vignette's), the stage counts and programmes of the vignette, and the outcomes from its simulation results (Python standard library only) |
 | `test/fig2.jl` | Tier 1: Fig. 2 from the composite read as an ODE: the density threshold against the paper's linearisation (23.15 frogs), λ(N) and days to Smax against the extracted Fig. 2C curves, the one-frog growth rate against the digitised Fig. 2B contours, and clearance below the threshold and die-off above it |
 | `test/individual.jl`, `test/reference_individual.jl` | Tier 2: the composite's summer against the paper's individual-based model written directly as one reaction system, rate by rate and in the die-off share over a year |
 | `test/briggs2010.jl` | Tier 3: the variants compose in a tree to the flat composite; a simulated year gives the distributions of the SI Methods (binomial survival, Poisson offspring, the ceiling); tadpole loads are held at their cap |
