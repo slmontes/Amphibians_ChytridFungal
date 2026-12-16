@@ -594,10 +594,13 @@ A box of the wiring diagram need not be a Petri net. Any open system
 with the right ports can fill it, written however suits it
 (`FunctionSystem`), and composes with the frog slots at the states they
 share. Here a made-up reservoir population of R hosts that tolerate Bd
-is written directly, as two ODEs on the zoospores Z and its own
-sporangia L, and as the four jumps behind them: the hosts take up
-zoospores (a fraction ν becomes sporangia), lose sporangia at rate σᵣ,
-and each sporangium releases η zoospores a day. Glued to a pond of 40
+is written directly, as the four jumps of its events on the zoospores Z
+and its own sporangia L: the hosts take up zoospores (a fraction ν
+becomes sporangia), lose sporangia at rate σᵣ, and each sporangium
+releases η zoospores a day. Its ODE is derived from the jumps, as a
+net’s is from its transitions: each state changes at the sum, over the
+jumps, of rate times change. So, like a frog slot, it has both readings
+from one description, and they cannot disagree. Glued to a pond of 40
 frog slots at Z, it moves the density threshold. A reservoir that holds
 its infection (R = 20, σᵣ = 0.4) adds zoospores and lowers the
 threshold. One that clears it fast (R = 50, σᵣ = 1) mostly removes
@@ -609,9 +612,8 @@ K40 = 40
 pond40 = briggs_blocks(BriggsSetting(; variant = :unstructured, η, σ, μ = br["mu"], V, stages = fig2.stages,
                                      θZ = 0.1, R = 4.0, K = K40, slots = Dict(:frog => K40)))
 frogs = [b.name => open_system(b; phases = (:summer,)) for b in pond40]
-# R tolerant hosts on (Z, L): two ODEs, and the four jumps behind them
+# R tolerant hosts on (Z, L): four jumps, from which the ODE is derived
 reservoir(R, σr) = FunctionSystem([:Z, :L];
-    vectorfield! = (du, u, p, t) -> (du[1] = η * u[2] - γ * R * u[1] / V; du[2] = ν * γ * R * u[1] / V - σr * u[2]),
     jumps = [FunctionJump((u, p, t) -> ν * γ * R * u[1] / V, [1 => -1, 2 => 1]; reactants = [1 => 1]),
              FunctionJump((u, p, t) -> (1 - ν) * γ * R * u[1] / V, [1 => -1]; reactants = [1 => 1]),
              FunctionJump((u, p, t) -> σr * u[2], [2 => -1]; reactants = [2 => 1]),
@@ -675,7 +677,10 @@ end
 The frog slots are the same blocks as above; only the reservoir is new,
 and nothing about it is a Petri net. A model at another level, such as a
 population model of another species or one with a genetic layer, would
-fill a box the same way.
+fill a box the same way. A model with only a deterministic reading, such
+as a discretised partial differential equation, is given as a vector
+field instead of jumps: it composes into the ODE, and the jump process
+refuses it rather than leave it out.
 
 ## 5. The year: summer, winter and spring as phases of one net
 
@@ -1170,10 +1175,10 @@ about composable modelling in general.
 - **The dynamics are composed too, in both readings.** Each block is an
   open dynamical system, and systems compose along a wiring diagram, as
   an ODE and as a jump process (section 4). A box can be written as
-  functions instead of a net, such as the reservoir, and it composes
-  with blocks in both readings. The composition is written here, on
-  Catlab’s pushout, with every map computed once, so it evaluates as
-  fast as the compiled net.
+  functions instead of a net, such as the reservoir: written as jumps,
+  it has its ODE derived from them, and composes with blocks in both
+  readings. The composition is written here, on Catlab’s pushout, with
+  every map computed once, so it evaluates as fast as the compiled net.
 - **The year is data.** Each transition carries its phase; a phase is an
   object with its duration and method, and a year a sequence of them,
   composed as steps of the state (section 5). A new season is a new

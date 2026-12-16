@@ -16,8 +16,10 @@
 #   compiled net on the composite's states, so the Petri part of a composite evaluates as
 #   fast as the compiled net, and both readings (ODE and jumps) come from the same laws.
 #
-# A box can also be written as plain functions (`FunctionSystem`): a vector field, jumps,
-# or both. It composes with blocks at the states they share, in both readings.
+# A box can also be written as plain functions (`FunctionSystem`): its jumps, from which
+# its ODE reading is derived as a net's is from its transitions, so that one description
+# gives both readings; or a vector field alone, for a box with only an ODE reading. It
+# composes with blocks at the states they share.
 
 abstract type OpenSystem end
 
@@ -62,11 +64,19 @@ FunctionJump(rate, change; reactants = Pair{Int,Int}[]) =
     FunctionJump(rate, collect(Pair{Int,Int}, change), collect(Pair{Int,Int}, reactants))
 
 """
-    FunctionSystem(states; ports = states, vectorfield! = nothing, jumps = FunctionJump[])
+    FunctionSystem(states; ports = states, jumps = FunctionJump[])
+    FunctionSystem(states; ports = states, vectorfield!)
 
 An open system written as functions: its `states` (names), those of them that are
-`ports`, and its dynamics, a vector field `vectorfield!(du, u, p, t)` on its states, jumps
-([`FunctionJump`](@ref)), or both.
+`ports`, and its dynamics, given one way only:
+
+- `jumps` ([`FunctionJump`](@ref)): its stochastic reading, from which its ODE reading is
+  derived as a net's is from its transitions: each state changes at the sum, over the
+  jumps, of rate times change. The two readings cannot disagree.
+- `vectorfield!(du, u, p, t)` alone: a box with only an ODE reading. It composes into
+  [`system_vectorfield`](@ref) but not into [`system_problem`](@ref).
+
+Giving both is an error, since the vector field would duplicate what the jumps fix.
 """
 struct FunctionSystem <: OpenSystem
     states::Vector{Symbol}
@@ -77,7 +87,26 @@ end
 function FunctionSystem(states; ports = states, vectorfield! = nothing, jumps = FunctionJump[])
     states, ports = collect(Symbol, states), collect(Symbol, ports)
     allunique(states) && all(in(states), ports) || error("FunctionSystem: ports must be distinct states")
-    return FunctionSystem(states, ports, vectorfield!, collect(FunctionJump, jumps))
+    jumps = collect(FunctionJump, jumps)
+    vectorfield! === nothing || isempty(jumps) ||
+        error("FunctionSystem: give jumps (its vector field is derived from them) or a vector field, not both")
+    return FunctionSystem(states, ports, vectorfield!, jumps)
+end
+
+# the ODE reading of a box: its vector field if it was given one, otherwise its jumps' mean
+# change per unit time, Σ rate × change, as a net's transitions give its vector field
+_vectorfield(f::FunctionSystem) = f.vectorfield! !== nothing ? f.vectorfield! : _jump_vectorfield(f.jumps)
+function _jump_vectorfield(jumps::Vector{FunctionJump})
+    return function (du, u, p, t)
+        fill!(du, 0)
+        for j in jumps
+            r = j.rate(u, p, t)
+            for (i, c) in j.change
+                du[i] += c * r
+            end
+        end
+        return nothing
+    end
 end
 
 """
@@ -171,19 +200,21 @@ _as_composed(s::OpenSystem) = compose_systems([:system => s])
     system_vectorfield(sys) -> rhs!(du, u, p, t)
 
 The ODE reading of an open system, in its state order: the Petri part's laws at their
-rate constants, plus each function box's vector field (given `p`).
+rate constants, plus each function box's vector field (given `p`), given or derived from
+its jumps.
 """
 function system_vectorfield(s::OpenSystem)
     sys = _as_composed(s)
     g!, k = petri_vectorfield(sys.net), sys.net.k
-    boxes = [(f, m, zeros(length(m)), zeros(length(m))) for (f, m) in sys.boxes if f.vectorfield! !== nothing]
+    boxes = [(_vectorfield(f), m, zeros(length(m)), zeros(length(m)))
+             for (f, m) in sys.boxes if f.vectorfield! !== nothing || !isempty(f.jumps)]
     function rhs!(du, u, p, t)
         g!(du, u, k, t)
-        for (f, m, ub, db) in boxes
+        for (vf!, m, ub, db) in boxes
             @inbounds for i in eachindex(m)
                 ub[i] = u[m[i]]
             end
-            f.vectorfield!(db, ub, p, t)
+            vf!(db, ub, p, t)
             @inbounds for i in eachindex(m)
                 du[m[i]] += db[i]
             end
@@ -198,11 +229,14 @@ end
 
 The stochastic reading of an open system, for JumpProcesses' τ-leaping: every transition
 of its Petri part at its rate constant times its law, and every jump of its function
-boxes, each changing the composite's states through its box's map.
+boxes, each changing the composite's states through its box's map. A box given only a
+vector field has no stochastic reading, so it is an error here.
 """
 function system_problem(s::OpenSystem, u0::AbstractVector; tspan = (0.0, 365.0), p = nothing,
                         rng = Xoshiro(1))
     sys = _as_composed(s)
+    any(f.vectorfield! !== nothing for (f, _) in sys.boxes) &&
+        error("system_problem: a box given only a vector field has no jumps; write it as jumps")
     sm, cn = StochasticModel(sys.net), sys.net
     nnet = length(cn.transitions)
     fj = [(b, j) for (b, (f, _)) in enumerate(sys.boxes) for j in f.jumps]

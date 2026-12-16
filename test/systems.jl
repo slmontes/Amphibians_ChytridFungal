@@ -97,16 +97,27 @@ using Briggs2010: tokens, hill
     system_vectorfield(flat)(da, u, nothing, 0.0); system_vectorfield(halves)(db, u[pos], nothing, 0.0)
     @test da[pos] ≈ db rtol = 1e-12
 
-    # boxes written as functions compose with blocks at the states they share
+    # boxes written as functions compose with blocks at the states they share; a box given
+    # as jumps has its ODE reading derived from them, Σ rate × change
     host = Briggs2010.Block(:host, [:A, :S], [TransitionSpec(:die, [:A, :S], [:S], 0.3, tokens(:A) * hill(:S, 100.0, 2.0))])
     source = FunctionSystem([:A, :S, :W]; ports = [:A, :S],
-        vectorfield! = (du, u, p, t) -> (du[1] = 0.0; du[2] = 5.0 - 0.1 * u[2]; du[3] = u[2]),
-        jumps = [FunctionJump((u, p, t) -> 5.0, [2 => 1]), FunctionJump((u, p, t) -> 0.1 * u[2], [2 => -1]; reactants = [2 => 1])])
+        jumps = [FunctionJump((u, p, t) -> 5.0, [2 => 1]),
+                 FunctionJump((u, p, t) -> 0.1 * u[2], [2 => -1, 3 => 1]; reactants = [2 => 1])])
     sys = compose_systems([:host => open_system(host), :source => source]; outer = [:A])
     @test sys.states == [:A, :S, Symbol("source.W")] && sys.ports == [:A]
     du = zeros(3); system_vectorfield(sys)(du, [2.0, 100.0, 0.0], nothing, 0.0)
-    @test du ≈ [-0.3 * 2 * 0.5, 5.0 - 0.1 * 100.0, 100.0]
+    @test du ≈ [-0.3 * 2 * 0.5, 5.0 - 0.1 * 100.0, 0.1 * 100.0]
     jp = system_problem(sys, [2.0, 100.0, 0.0])
     r = zeros(3); jp.regular_jump.rate(r, [2.0, 100.0, 0.0], nothing, 0.0)
     @test r ≈ [0.3 * 2 * 0.5, 5.0, 10.0]
+
+    # a box given only a vector field has an ODE reading and no stochastic one; a box given
+    # both a vector field and jumps is refused, since the two could disagree
+    drift = FunctionSystem([:S]; vectorfield! = (du, u, p, t) -> (du[1] = -0.5 * u[1]))
+    sys2 = compose_systems([:host => open_system(host), :drift => drift])
+    du2 = zeros(2); system_vectorfield(sys2)(du2, [2.0, 100.0], nothing, 0.0)
+    @test du2 ≈ [-0.3 * 2 * 0.5, -0.5 * 100.0]
+    @test_throws ErrorException system_problem(sys2, [2.0, 100.0])
+    @test_throws ErrorException FunctionSystem([:S]; vectorfield! = (du, u, p, t) -> nothing,
+                                               jumps = [FunctionJump((u, p, t) -> 1.0, [1 => 1])])
 end

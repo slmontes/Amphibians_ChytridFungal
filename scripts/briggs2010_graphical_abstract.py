@@ -216,7 +216,7 @@ Q0, Q1, Q2 = (40, 380), (440, 360), (820, 540)
 x0, w = Q0
 panel(x0, TOP2, w, RH2, "5", "Composes with other kinds of model")
 text(x0 + 22, TOP2 + 60, "40 frog slots (Petri nets) + a reservoir host", 13, 400, MUTED)
-text(x0 + 22, TOP2 + 77, "written as two ODEs and four jumps", 13, 400, MUTED)
+text(x0 + 22, TOP2 + 77, "written as four jumps, its ODE derived from them", 13, 400, MUTED)
 bx, by = x0 + 30, TOP2 + 100
 add(f'<rect x="{bx}" y="{by}" width="110" height="52" rx="10" fill="#fff" stroke="{GREEN}" stroke-width="1.6" stroke-dasharray="4 3"/>')
 text(bx + 55, by + 22, "frog slots", 12, 700, GREEN, "middle")
@@ -225,7 +225,7 @@ species(x0 + w / 2, by + 26, "Z", 18, "#fff", ORANGE, 13)
 rx_ = x0 + w - 140
 add(f'<rect x="{rx_}" y="{by}" width="110" height="52" rx="10" fill="#fff" stroke="{GOLD}" stroke-width="1.6"/>')
 text(rx_ + 55, by + 22, "reservoir", 12, 700, GOLD, "middle")
-text(rx_ + 55, by + 38, "ODEs + jumps", 11, 400, MUTED, "middle")
+text(rx_ + 55, by + 38, "four jumps", 11, 400, MUTED, "middle")
 for x1, x2 in ((bx + 110, x0 + w / 2 - 20), (x0 + w / 2 + 20, rx_)):
     add(f'<line x1="{x1}" y1="{by + 26}" x2="{x2}" y2="{by + 26}" stroke="{ORANGE}" stroke-width="1.6" stroke-dasharray="3 3"/>')
 # the density threshold of Bd, in closed form from the paper's parameters (Fig. 2): the
