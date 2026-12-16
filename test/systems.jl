@@ -2,10 +2,12 @@
 #    the composite and fits its year; a year is a vector of `Phase`s that the simulator
 #    composes; and blocks read as open systems and composed (src/systems.jl) give the
 #    composite net's dynamics, as an ODE and as a jump process, alone or with boxes
-#    written as functions.
+#    written as functions, and one system fills several boxes, by port maps or along a
+#    wiring diagram given.
 
 using Briggs2010, Random, Test
 using Briggs2010: tokens, hill
+using Catlab.Programs: @relation
 
 @testset "6. phases as data, and open systems composed" begin
     settings = (briggs_unstructured(; f = 0.2, γ = 1e-4, K = 6, εZ = 5.0),
@@ -120,4 +122,57 @@ using Briggs2010: tokens, hill
     @test_throws ErrorException system_problem(sys2, [2.0, 100.0])
     @test_throws ErrorException FunctionSystem([:S]; vectorfield! = (du, u, p, t) -> nothing,
                                                jumps = [FunctionJump((u, p, t) -> 1.0, [1 => 1])])
+
+    # port maps: one system fills several boxes, each joined to junctions of its own. A
+    # lake (the host and the source, open at S) twice, the copies joined by dispersal of S
+    lake = compose_systems([:host => open_system(host), :source => source]; outer = [:S])
+    @test lake.states == [:A, :S, Symbol("source.W")] && lake.ports == [:S]
+    disperse = FunctionSystem([:a, :b];
+        jumps = [FunctionJump((u, p, t) -> 0.2 * u[1], [1 => -1, 2 => 1]; reactants = [1 => 1]),
+                 FunctionJump((u, p, t) -> 0.3 * u[2], [2 => -1, 1 => 1]; reactants = [2 => 1])])
+    two = compose_systems([:lake1 => (lake, [:S => :S1]), :lake2 => (lake, [:S => :S2]),
+                           :flow => (disperse, [:a => :S1, :b => :S2])])
+    inner(i) = [x == :S ? Symbol(:S, i) : Symbol(:lake, i, ".", x) for x in lake.states]
+    @test Set(two.states) == Set(vcat(inner(1), inner(2))) && two.ports == [:S1, :S2]
+    at = [[findfirst(==(x), two.states) for x in inner(i)] for i in 1:2]   # lake i's states in `two`
+    s1, s2 = (at[i][findfirst(==(:S), lake.states)] for i in 1:2)
+    u = 1.0 .+ 100 .* rand(rng, length(two.states))
+    # its ODE: each copy's own, on its states, plus the dispersal between them
+    du = zeros(length(u)); system_vectorfield(two)(du, u, nothing, 0.0)
+    expected = zeros(length(u))
+    for i in 1:2
+        dl = zeros(length(lake.states)); system_vectorfield(lake)(dl, u[at[i]], nothing, 0.0)
+        expected[at[i]] .+= dl
+    end
+    expected[s1] += -0.2 * u[s1] + 0.3 * u[s2]; expected[s2] += 0.2 * u[s1] - 0.3 * u[s2]
+    @test du ≈ expected rtol = 1e-12
+    # its jumps: each copy's transitions, then each copy's function jumps, then dispersal's
+    np = length(lake.net.transitions)
+    rl = map(1:2) do i
+        q = zeros(np + length(source.jumps))
+        system_problem(lake, u[at[i]]).regular_jump.rate(q, u[at[i]], nothing, 0.0)
+        q
+    end
+    r = zeros(2 * (np + length(source.jumps)) + 2)
+    system_problem(two, u).regular_jump.rate(r, u, nothing, 0.0)
+    @test r ≈ vcat(rl[1][1:np], rl[2][1:np], rl[1][np+1:end], rl[2][np+1:end], [0.2 * u[s1], 0.3 * u[s2]]) rtol = 1e-12
+    # a port map naming a port the system lacks is refused
+    @test_throws ErrorException compose_systems([:lake1 => (lake, [:A => :A1])])
+
+    # the same composite along a wiring diagram given, as `@relation` writes it, its boxes
+    # filled by name (one system, two boxes) or in order
+    d = @relation (S1, S2) begin
+        lake1(S1)
+        lake2(S2)
+        flow(S1, S2)
+    end
+    for fill in (Dict(:lake1 => lake, :lake2 => lake, :flow => disperse), [lake, lake, disperse])
+        byd = compose_systems(d, fill)
+        @test byd.states == two.states && byd.ports == two.ports
+        dd = zeros(length(u)); system_vectorfield(byd)(dd, u, nothing, 0.0)
+        @test dd == du
+    end
+    # a system whose ports do not match its box's, or a box with no system, is refused
+    @test_throws ErrorException compose_systems(d, [lake, lake, lake])
+    @test_throws ErrorException compose_systems(d, Dict(:lake1 => lake, :flow => disperse))
 end

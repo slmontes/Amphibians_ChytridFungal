@@ -2,12 +2,14 @@
 #
 # An open system has named states, some of them ports, and dynamics on its states: a
 # vector field (its ODE reading), jumps (its stochastic reading), or both. Systems compose
-# along an undirected wiring diagram that joins ports of the same name: the composite's
-# states are the pushout of the boxes' states over the junctions (Catlab's `pushout` of
-# finite sets), its vector field is the sum of the boxes' and its jumps the union of
-# theirs, each carried to the composite's states by its box's map. This is the operad
-# algebra of "resource sharers" (Libkind et al. 2022, AlgebraicDynamics.jl), with two
-# differences that matter here:
+# along an undirected wiring diagram (Catlab's), which joins each box's ports to
+# junctions: the composite's states are the pushout of the boxes' states over the
+# junctions (Catlab's `pushout` of finite sets), its vector field is the sum of the boxes'
+# and its jumps the union of theirs, each carried to the composite's states by its box's
+# map. The diagram is given (as `@relation` writes one), or built to join ports of the same
+# name, a box's ports renamed by its port map: so one system can fill several boxes, each
+# joined to junctions of its own. This is the operad algebra of "resource sharers"
+# (Libkind et al. 2022, AlgebraicDynamics.jl), with two differences that matter here:
 #
 # - Every map is computed once, when the systems are composed; evaluating the composite
 #   gathers each box's states through a precomputed index vector, instead of recomputing
@@ -20,6 +22,8 @@
 # its ODE reading is derived as a net's is from its transitions, so that one description
 # gives both readings; or a vector field alone, for a box with only an ODE reading. It
 # composes with blocks at the states they share.
+
+using Catlab.WiringDiagrams: AbstractUWD, boxes, junction
 
 abstract type OpenSystem end
 
@@ -139,22 +143,75 @@ _reindex(cn::CompiledNet, m) = (map(v -> m[v], cn.inputs), map(v -> m[v], cn.out
 """
     compose_systems(boxes; outer = nothing) -> ComposedSystem
 
-Compose open systems `boxes` (`name => system`) along the wiring diagram that joins ports
-of the same name. The composite's states are the pushout of the boxes' states over the
-junctions (Catlab); its ports are `outer` (by default every junction, so composites
-compose again). A composite can fill a box of another composition.
+Compose open systems along the wiring diagram that joins ports of the same name. Each of
+`boxes` is `name => system`, or `name => (system, wiring)`, where `wiring` (`port =>
+junction` pairs) joins those ports to junctions named otherwise; its other ports keep
+their names. So one system can fill several boxes, each joined to junctions of its own: a
+lake's composite once per lake, say, its zoospore port joined to that lake's pool. The
+composite's ports are `outer` (junction names; by default every junction, so composites
+compose again). The diagram is built (one junction per name, as
+[`composition_diagram`](@ref) builds one for blocks) and the systems composed along it, as
+the method below does for a diagram given.
 """
 function compose_systems(boxes::AbstractVector{<:Pair}; outer = nothing)
-    C = SkelFinSet()
     names = [Symbol(first(bx)) for bx in boxes]
-    syss = [last(bx) for bx in boxes]
-    junctions = unique(reduce(vcat, [system_ports(s) for s in syss]))
-    jidx = Dict(x => i for (i, x) in enumerate(junctions))
+    wired = [_wired(n, last(bx)) for (n, bx) in zip(names, boxes)]
+    junctions = unique(reduce(vcat, [js for (_, js) in wired]; init = Symbol[]))
+    outer = outer === nothing ? junctions : collect(Symbol, outer)
+    all(in(junctions), outer) || error("compose_systems: an outer port is not a junction")
+    d = _diagram([(n, js) for (n, (_, js)) in zip(names, wired)]; outer)
+    return compose_systems(d, [s for (s, _) in wired])
+end
+
+# a box's system, and the junction of each of its ports: the port's own name, unless the
+# box's wiring joins it to another
+_wired(_, s::OpenSystem) = (s, collect(Symbol, system_ports(s)))
+function _wired(name, (s, wiring)::Tuple{OpenSystem,Any})
+    w = Dict{Symbol,Symbol}(Symbol(p) => Symbol(j) for (p, j) in wiring)
+    for p in keys(w)
+        p in system_ports(s) || error("compose_systems: box $name has no port $p")
+    end
+    return (s, [get(w, p, p) for p in system_ports(s)])
+end
+_wired(name, _) = error("compose_systems: box $name is given neither a system nor (system, wiring)")
+
+"""
+    compose_systems(d, systems) -> ComposedSystem
+
+Compose open systems along the undirected wiring diagram `d` (Catlab's, as `@relation`
+writes one). `systems` fills its boxes, in order (a vector) or by box name (a
+dictionary, so one system can fill several boxes), each system's ports, in order, on its
+box's ports. The composite's states are the pushout of the systems' states over the
+junctions (Catlab), named after the junctions (a box's internal state as `box.state`);
+its ports are the junctions of the diagram's outer ports, in order. A composite can fill
+a box of another composition.
+"""
+function compose_systems(d::AbstractUWD, systems::AbstractVector)
+    names = Symbol.(subpart(d, :name))
+    length(systems) == length(names) ||
+        error("compose_systems: the diagram has $(length(names)) boxes but $(length(systems)) systems fill them")
+    wires = [junction(d, ports(d, b)) for b in boxes(d)]
+    for (b, s) in enumerate(systems)
+        length(wires[b]) == length(system_ports(s)) ||
+            error("compose_systems: box $(names[b]) has $(length(wires[b])) ports in the diagram, " *
+                  "but its system has $(length(system_ports(s)))")
+    end
+    outer = junction(d, ports(d; outer = true); outer = true)
+    allunique(outer) || error("compose_systems: two outer ports of the diagram are on one junction")
+    return _compose(names, collect(OpenSystem, systems), wires, Symbol.(subpart(d, :variable)), outer)
+end
+compose_systems(d::AbstractUWD, systems::AbstractDict) =
+    compose_systems(d, [haskey(systems, n) ? systems[n] : error("compose_systems: no system for box $n")
+                        for n in subpart(d, :name)])
+
+# the composite of systems `syss` (boxes `names`), box b's port k on junction wires[b][k]
+function _compose(names, syss, wires, jnames, outer)
+    C = SkelFinSet()
     S = coproduct[C]([FinSet(length(system_states(s))) for s in syss]...)
     P = coproduct[C]([FinSet(length(system_ports(s))) for s in syss]...)
     portmaps = [FinFunction([findfirst(==(x), system_states(s)) for x in system_ports(s)], length(system_states(s))) for s in syss]
     toports = copair[C](P, [Catlab.compose[C](portmaps[b], legs(S)[b]) for b in eachindex(syss)])
-    tojunction = FinFunction([jidx[x] for s in syss for x in system_ports(s)], length(junctions))
+    tojunction = FinFunction(Int[j for w in wires for j in w], length(jnames))
     po = pushout[C](toports, tojunction)
     n = length(apex(po))
     # each box's map into the composite, computed once
@@ -162,7 +219,7 @@ function compose_systems(boxes::AbstractVector{<:Pair}; outer = nothing)
     # names: a junction's, or the box's for an internal state
     sname = Vector{Symbol}(undef, n)
     assigned = falses(n)
-    for (j, x) in enumerate(junctions)
+    for (j, x) in enumerate(jnames)
         c = legs(po)[2](j)
         sname[c], assigned[c] = x, true
     end
@@ -170,7 +227,7 @@ function compose_systems(boxes::AbstractVector{<:Pair}; outer = nothing)
         c = maps[b][i]
         assigned[c] || (sname[c] = Symbol(names[b], ".", x); assigned[c] = true)
     end
-    allunique(sname) || error("compose_systems: two states of the composite have one name")
+    allunique(sname) || error("compose_systems: two states of the composite have one name (do two boxes share a name?)")
     # the Petri parts as one compiled net on the composite's states; the function boxes
     nets, funs = Tuple{CompiledNet,Vector{Int}}[], Tuple{FunctionSystem,Vector{Int}}[]
     for (b, s) in enumerate(syss)
@@ -188,9 +245,7 @@ function compose_systems(boxes::AbstractVector{<:Pair}; outer = nothing)
                       Symbol[p for (cn, _) in nets for p in cn.phase],
                       ParamExpr[e for (cn, _) in nets for e in cn.kexpr],
                       Vector{Pair{Int,ParamExpr}}[e for (cn, _) in nets for e in cn.cexprs])
-    outer = outer === nothing ? junctions : collect(Symbol, outer)
-    all(in(junctions), outer) || error("compose_systems: an outer port is not a junction")
-    return ComposedSystem(sname, outer, net, funs)
+    return ComposedSystem(sname, jnames[outer], net, funs)
 end
 
 _as_composed(s::ComposedSystem) = s
