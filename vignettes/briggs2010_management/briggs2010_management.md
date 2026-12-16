@@ -522,7 +522,7 @@ for (panel, ids) in panelsets
     for p in (pa, pz)
         vspan!(p, [20, 40]; color = REF, alpha = 0.08, label = "")
         vline!(p, [20]; color = :black, linestyle = :dash, linewidth = 1, label = "")   # Bd arrives
-        annotate!(p, 19, ylims(p)[2] / 2, text("Bd arrives", 7, :black; rotation = 90))
+        annotate!(p, 18.5, ylims(p)[2] / 2, text("Bd arrives", 7, :black; rotation = 90))   # left of the year-19-to-20 segments
     end
     push!(plots, pa, pz)
 end

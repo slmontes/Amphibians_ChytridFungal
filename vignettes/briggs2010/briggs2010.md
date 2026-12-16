@@ -962,14 +962,14 @@ as many, and in C all stages meet zoospores at γ = 10⁻³ with Smax =
 
 Each run starts with 100 uninfected adults; after 19 Bd-free years, in
 which the stage structure fills, one adult with 10 sporangia enters at
-the start of year 20. The paper does not say how Bd is introduced.
-`scripts/briggs2010_fig4.jl` made three runs per panel. The figure shows
-the first in full and the other two faintly; numbers are counted at the
-end of each summer, after the summer’s Bd deaths, and the first nine
-years, while the stage structure fills from the initial adults, are left
-out. Mean loads (per frog of the stage, infected or not) are read at
-both ends of each summer: at the start of year *y* and at its end, drawn
-at *y* + ½, so each summer’s rise is one segment.
+the start of year 20 (the dashed line). The paper does not say how Bd is
+introduced. `scripts/briggs2010_fig4.jl` made three runs per panel. The
+figure shows the first in full and the other two faintly; numbers are
+counted at the end of each summer, after the summer’s Bd deaths, and the
+first nine years, while the stage structure fills from the initial
+adults, are left out. Mean loads (per frog of the stage, infected or
+not) are read at both ends of each summer: at the start of year *y* and
+at its end, drawn at *y* + ½, so each summer’s rise is one segment.
 
 ``` julia
 function fig4_panel(p, title)
@@ -1000,7 +1000,8 @@ function fig4_panel(p, title)
                            color = [:black C2 C3], linestyle = [:solid :dash :dot], markershape = :circle,
                            markersize = 2.5, markerstrokewidth = 0, label = ["adults" "sub1" "tad2"])
     end
-    vline!.(rows, Ref([20]); color = REF, linestyle = :dot, linewidth = 1, label = "")
+    vline!.(rows, Ref([20]); color = :black, linestyle = :dash, linewidth = 1, label = "")   # Bd arrives
+    annotate!(rows[1], 18.5, ylims(rows[1])[2] / 2, text("Bd arrives", 7, :black; rotation = 90))   # left of the year-19-to-20 segments
     plot(rows...; layout = (5, 1), size = (600, 760), legend = :outerright), d, seeds, took
 end
 pA4, dA4, seedsA, tookA = fig4_panel("a", "A: γ_adult = 10⁻⁶")
@@ -1088,13 +1089,14 @@ with about 1.7 × 10⁶ zoospores falling to 0.8–1.3 × 10⁶. In C, where
 every stage meets zoospores at 10⁻³ and only adults and subadults die of
 Bd, the paper’s population is gone within 2–3 years of Bd’s arrival,
 with a zoospore peak near 10⁸. In all three runs of the composite the
-adults are gone in year 21, every stage by year 23, and the zoospores
-peak at 1.4–1.5 × 10⁸ before vanishing with their hosts. C’s mean-load
-row is nearly empty for the same reason: the adults’ only point is the
-start of year 20, a mean of 0.1 (one adult with 10 sporangia among 100),
-since none survives that summer; first-year subadults start each summer
-clean and none survives one; and only second-year tadpoles, at their cap
-of 10⁴, are seen in years 20 and 21.
+adults all die in the summer Bd arrives, year 20, every stage is gone by
+year 23, and the zoospores peak at 1.4–1.5 × 10⁸ before vanishing with
+their hosts. C’s mean-load row is nearly empty for the same reason: the
+adults’ only point is the start of year 20, a mean of 0.1 (one adult
+with 10 sporangia among 100), since none survives that summer;
+first-year subadults start each summer clean and none survives one; and
+only second-year tadpoles, at their cap of 10⁴, are seen in years 20 and
+21.
 
 ## 8. How the reproduction compares
 
